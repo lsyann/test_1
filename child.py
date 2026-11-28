@@ -25,16 +25,19 @@ SAFE_NAMES = ["abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes",
               "type", "zip", "NotImplemented", "Ellipsis", "__build_class__"]
 
 allowed_dir = ["/testbed", "/tmp/agent"]
+hidden_dir = []
 temp = sysconfig.get_paths()
 allowed_keys = ["stdlib", "platstdlib", "purelib", "platlib"]
 for key in allowed_keys:
-    allowed_dir.append(temp[key])
-allowed_dir.append(sys.prefix)
-allowed_dir.append(sys.base_prefix)
-allowed_dir.append(sys.exec_prefix)
-allowed_dir.append(os.path.dirname(os.path.abspath(__file__)))
-for elem in allowed_dir:
-    elem = os.path.realpath(elem)
+    hidden_dir.append(temp[key])
+hidden_dir.append(sys.prefix)
+hidden_dir.append(sys.base_prefix)
+hidden_dir.append(sys.exec_prefix)
+hidden_dir.append(os.path.dirname(os.path.abspath(__file__)))
+hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
+allowed_dir = [os.path.realpath(elem) for elem in allowed_dir]
+
+
 def safe_open(file, mode='r'):
     if type(file) is not str:
         raise TypeError(f"In the sandbox, open takes only string file names: {file}")
@@ -93,6 +96,9 @@ def block_mischief(event, arg):
     if event=='open':
         path = os.path.realpath(arg[0])
         for elem in allowed_dir:
+            if os.path.commonpath([path, elem]) == elem:
+                return
+        for elem in hidden_dir:
             if os.path.commonpath([path, elem]) == elem:
                 return
         raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed dictories: {allowed_dir}")
