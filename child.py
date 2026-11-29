@@ -92,14 +92,16 @@ def check_code(code):
         if name.startswith("_"):
             raise ForbiddenCode(f"line {node.lineno}: access to '{name}' is not allowed")
 
-def block_mischief(event, arg):
+def audit(event, arg):
     if event=='open':
+        if type(arg[0]) is not str:
+            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
         path = os.path.realpath(arg[0])
         for elem in allowed_dir:
             if os.path.commonpath([path, elem]) == elem:
                 return
         for elem in hidden_dir:
-            if os.path.commonpath([path, elem]) == elem:
+            if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY:
                 return
         raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed dictories: {allowed_dir}")
 
@@ -163,7 +165,7 @@ def child():
     argv = [int(elem) for elem in sys.argv[1:]]
     env = {"__name__": "sandbox"}
     try:
-        sys.addaudithook(block_mischief)
+        sys.addaudithook(audit)
         resource.setrlimit(resource.RLIMIT_CPU, (argv[0] * 4, argv[0] * 4 + 10))
         resource.setrlimit(resource.RLIMIT_AS, (argv[1] * 1024 * 1024, argv[1] * 1024 * 1024))
         while True:
