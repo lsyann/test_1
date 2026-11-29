@@ -100,10 +100,12 @@ def audit(event, arg):
         for elem in allowed_dir:
             if os.path.commonpath([path, elem]) == elem:
                 return
+        if arg[2] is None:
+            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
         for elem in hidden_dir:
             if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY:
                 return
-        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed dictories: {allowed_dir}")
+        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
 
 
 def error(err, out, output, status):
