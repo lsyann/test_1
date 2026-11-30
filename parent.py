@@ -15,7 +15,8 @@ class Sandbox:
                                        self.max_memory],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
-                                      text=True)
+                                      text=True,
+                                      env={})
     
     def reset_child(self):
         try:
@@ -74,4 +75,5 @@ if __name__ == "__main__":
     print(sd.run("x = 1/x00"))
     print(sd.run("raise KeyboardInterrupt"))
     print(sd.run("import os\nos._exit"))
-    print(sd.run("for _ in range(3):\n    print(123)"))
+    print(sd.run("for _ in range(1):\n    print(123)"))
+    print(sd.run("with open('child.py', 'r'):\n    pass"))
