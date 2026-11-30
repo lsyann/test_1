@@ -61,7 +61,7 @@ class Sandbox:
 
 
     def raise_child(self):
-        self.child = subprocess.Popen([sys.executable, os.path.abspath("child.py"),
+        self.child = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath("child.py")), "child.py"),
                                        self.conf.model_dump_json()],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
