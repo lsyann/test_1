@@ -52,12 +52,16 @@ class SandboxConfig(BaseModel):
         return cls.model_validate_json(Path(path).read_text())
 
 class Sandbox:
-    def __init__(self):
+    def __init__(self, file=None):
         self.child: subprocess.Popen = None
-        self.conf = SandboxConfig()
+        if file is None:
+            self.conf = SandboxConfig()
+        else:
+            self.conf = SandboxConfig().from_file(file)
+
 
     def raise_child(self):
-        self.child = subprocess.Popen([sys.executable, "child.py",
+        self.child = subprocess.Popen([sys.executable, os.path.abspath("child.py"),
                                        self.conf.model_dump_json()],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
