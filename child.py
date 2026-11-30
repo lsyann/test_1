@@ -87,14 +87,14 @@ def check_code(code):
             name = node.name
         else:
             continue
-        if name.startswith("__name__"):
+        if name.startswith("__name__") or name == "_":
             continue
         if name.startswith("_"):
             raise ForbiddenCode(f"line {node.lineno}: access to '{name}' is not allowed")
 
 
 def import_audit(event, arg):
-    dangerous = ["subprocess", "os.", "ctypes", "socket.", "shutil", "pty"]
+    dangerous = ["subprocess", "os.", "ctypes", "socket.", "shutil", "pty", "typing.sys", "operator.attrgetter"]
     test = [elem for elem in dangerous if event.startswith(elem)]
     if len(test) != 0:
         raise PermissionError(f"{test[0]} is a forbidden operation.")
