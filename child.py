@@ -33,13 +33,17 @@ hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
 def safe_open(*args, **kwargs):
-    if type(args[0]) is not str:
+    file = kwargs["file"] if "file" in kwargs.keys() else args[0]
+    if type(file) is not str:
         raise TypeError(f"In the sandbox, open takes only string file names: {args[0]}")
-    path = os.path.realpath(args[0])
+    path = os.path.realpath(file)
     for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
-            #return open(args, kwargs)
-            pass
+            if "file" in kwargs.keys():
+                kwargs.pop("file")
+            else:
+                args.pop(0)
+            return open(path, *args, **kwargs)
     raise PermissionError(f"{args[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
 
 def is_allowed(name, allowed):
@@ -174,7 +178,7 @@ class output_redirect(io.TextIOBase):
 
 def child():
     env = {"__name__": "sandbox"}
-    out, output = "", {"status": "ok"}
+    out, output = output_redirect(), {"status": "ok"}
     try:
         sys.addaudithook(open_audit)
         sys.addaudithook(import_audit)
