@@ -32,14 +32,14 @@ hidden_dir.append(os.path.dirname(os.path.abspath(__file__)))
 hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
-def safe_open(file, mode='r'):
-    if type(file) is not str:
-        raise TypeError(f"In the sandbox, open takes only string file names: {file}")
-    path = os.path.realpath(file)
+def safe_open(*args, **kwargs):
+    if type(args[0]) is not str:
+        raise TypeError(f"In the sandbox, open takes only string file names: {args[0]}")
+    path = os.path.realpath(args[0])
     for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
             return open(path, mode)
-    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
+    raise PermissionError(f"{args[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -81,10 +81,12 @@ def check_code(code):
             name = node.attr
         elif isinstance(node, ast.Name):
             name = node.id
+        elif isinstance(node, ast.alias):
+            name = node.name
         else:
             continue
         if name.startswith("__name__"):
-            return
+            continue
         if name.startswith("_"):
             raise ForbiddenCode(f"line {node.lineno}: access to '{name}' is not allowed")
 
@@ -98,9 +100,9 @@ def import_audit(event, arg):
 
 
 def open_audit(event, arg):
-    if event=='open':
+    if event == 'open':
         if type(arg[0]) is not str:
-            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
+            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0][0]}")
         path = os.path.realpath(arg[0])
         for elem in argv['allowed_directories']:
             if os.path.commonpath([path, elem]) == elem:
@@ -182,7 +184,7 @@ def child():
             if not line:
                 exit()
             code = json.loads(line)["code"]
-            output= {"status": "ok"}
+            output = {"status": "ok"}
             out = output_redirect()
             try:
                 check_code(code)
@@ -200,6 +202,10 @@ def child():
                 output["truncated"] = f"the output was truncated, original length was {out.len}"
             print(json.dumps(output), flush=True)
     except Exception as err:
+        if not out:
+            out = ""
+        if not output:
+            output = {"status": "dead"}
         output = error(err, out, output, "dead")
         output["output"] = out.get_text()
         print(json.dumps(output), flush=True)

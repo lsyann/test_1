@@ -124,3 +124,5 @@ if __name__ == "__main__":
     print(sd.run("import os\nos._exit"))
     print(sd.run("for _ in range(1):\n    print(123)"))
     print(sd.run("with open('child.py', 'r'):\n    pass"))
+    print(sd.run("from collections import _sys"))
+    print(sd.run("open('child.py', 'r', encoding='utf-8')"))
