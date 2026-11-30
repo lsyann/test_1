@@ -32,17 +32,12 @@ hidden_dir.append(os.path.dirname(os.path.abspath(__file__)))
 hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
-def safe_open(*args, **kwargs):
-    file = kwargs["file"] if "file" in kwargs.keys() else args[0]
+def safe_open(file, *args, **kwargs):
     if type(file) is not str:
         raise TypeError(f"In the sandbox, open takes only string file names: {args[0]}")
     path = os.path.realpath(file)
     for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
-            if "file" in kwargs.keys():
-                kwargs.pop("file")
-            else:
-                args.pop(0)
             return open(path, *args, **kwargs)
     raise PermissionError(f"{args[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
 
