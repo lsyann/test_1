@@ -38,7 +38,8 @@ def safe_open(*args, **kwargs):
     path = os.path.realpath(args[0])
     for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
-            return open(path, mode)
+            #return open(args, kwargs)
+            pass
     raise PermissionError(f"{args[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
 
 def is_allowed(name, allowed):
@@ -173,13 +174,14 @@ class output_redirect(io.TextIOBase):
 
 def child():
     env = {"__name__": "sandbox"}
+    out, output = "", {"status": "ok"}
     try:
         sys.addaudithook(open_audit)
         sys.addaudithook(import_audit)
         resource.setrlimit(resource.RLIMIT_CPU, (argv["timeout"] * 4, argv["timeout"] * 4 + 10))
         resource.setrlimit(resource.RLIMIT_AS, (argv["memory"] * 1024 * 1024, argv["memory"] * 1024 * 1024))
         while True:
-            env["__builtins__"] = allowlist(argv["allowed_imports"])
+            env["__builtins__"] = allowlist(argv["authorized_imports"])
             line = sys.stdin.readline()
             if not line:
                 exit()
@@ -214,4 +216,6 @@ def child():
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
     argv["allowed_directories"] = [os.path.realpath(elem) for elem in argv["allowed_directories"]]
+    argv["timeout"] = argv["max_execution_time_seconds"]
+    argv["memory"] = argv["max_memory_mb"]
     child()

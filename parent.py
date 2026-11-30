@@ -14,7 +14,7 @@ IMPORT_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*
 class SandboxConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    allowed_imports: List[str] = Field(default_factory=lambda: [
+    authorized_imports: List[str] = Field(default_factory=lambda: [
         "math", "math.*",
         "collections", "collections.*",
         "itertools", "re", "json",
@@ -28,10 +28,10 @@ class SandboxConfig(BaseModel):
     allowed_directories: List[str] = Field(default_factory=lambda: [
         "/testbed", "/tmp/agent"])
 
-    timeout: int = Field(default=30, gt=0)
-    memory: int = Field(default=512, gt=0)
+    max_execution_time_seconds: int = Field(default=30, gt=0)
+    max_memory_mb: int = Field(default=512, gt=0)
 
-    @field_validator("allowed_imports")
+    @field_validator("authorized_imports")
     @classmethod
     def check_imports(cls, value: List[str]) -> List[str]:
         for entry in value:
