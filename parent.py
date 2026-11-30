@@ -81,7 +81,7 @@ class Sandbox:
             self.child.stdin.flush()
             timeout = select.poll()
             timeout.register(self.child.stdout)
-            if len(timeout.poll(1000 * self.conf.timeout)) == 0:
+            if len(timeout.poll(1000 * self.conf.max_execution_time_seconds)) == 0:
                 self.reset_child()
                 return "process timeout"
             line = self.child.stdout.readline()
