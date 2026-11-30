@@ -11,10 +11,6 @@ import sysconfig
 
 
 
-ALLOWED_IMPORTS = ["math", "cmath", "decimal", "itertools", "operator", "bisect",
-                   "heapq", "string", "textwrap", "re", "functools", "datetime",
-                   "copy", "array", "collections.*"]
-
 SAFE_NAMES = ["abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes",
               "callable", "chr", "classmethod", "complex", "dict", "divmod",
               "enumerate", "filter", "float", "format", "frozenset", "hasattr",
@@ -24,7 +20,6 @@ SAFE_NAMES = ["abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes",
               "slice", "sorted", "staticmethod", "str", "sum", "super", "tuple",
               "type", "zip", "NotImplemented", "Ellipsis", "__build_class__"]
 
-allowed_dir = ["/testbed", "/tmp/agent"]
 hidden_dir = []
 temp = sysconfig.get_paths()
 allowed_keys = ["stdlib", "platstdlib", "purelib", "platlib"]
@@ -35,17 +30,16 @@ hidden_dir.append(sys.base_prefix)
 hidden_dir.append(sys.exec_prefix)
 hidden_dir.append(os.path.dirname(os.path.abspath(__file__)))
 hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
-allowed_dir = [os.path.realpath(elem) for elem in allowed_dir]
 
 
 def safe_open(file, mode='r'):
     if type(file) is not str:
         raise TypeError(f"In the sandbox, open takes only string file names: {file}")
     path = os.path.realpath(file)
-    for elem in allowed_dir:
+    for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
             return open(path, mode)
-    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_dir}")
+    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {argv["allowed_directories"]}")
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -108,16 +102,16 @@ def open_audit(event, arg):
         if type(arg[0]) is not str:
             raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
         path = os.path.realpath(arg[0])
-        for elem in allowed_dir:
+        for elem in argv["allowed_directories"]:
             if os.path.commonpath([path, elem]) == elem:
                 return
         if arg[2] is None:
-            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
+            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {argv["allowed_dir"]}")
         write_bits = (os.O_CREAT | os.O_TRUNC | os.O_APPEND)
         for elem in hidden_dir:
             if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY and arg[2] & write_bits == 0:
                 return
-        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
+        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {argv["allowed_dir"]}")
 
 
 def error(err, out, output, status):
@@ -176,7 +170,6 @@ class output_redirect(io.TextIOBase):
 
 
 def child():
-    argv = json.loads(sys.argv[1])
     env = {"__name__": "sandbox"}
     try:
         sys.addaudithook(open_audit)
@@ -184,7 +177,7 @@ def child():
         resource.setrlimit(resource.RLIMIT_CPU, (argv["timeout"] * 4, argv["timeout"] * 4 + 10))
         resource.setrlimit(resource.RLIMIT_AS, (argv["memory"] * 1024 * 1024, argv["memory"] * 1024 * 1024))
         while True:
-            env["__builtins__"] = allowlist(ALLOWED_IMPORTS)
+            env["__builtins__"] = allowlist(argv["allowed_imports"])
             line = sys.stdin.readline()
             if not line:
                 exit()
@@ -213,4 +206,5 @@ def child():
 
 
 if __name__ == "__main__":
+    argv = json.loads(sys.argv[1])
     child()

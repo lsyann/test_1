@@ -14,7 +14,7 @@ IMPORT_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*
 class SandboxConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    authorized_imports: List[str] = Field(default_factory=lambda: [
+    allowed_imports: List[str] = Field(default_factory=lambda: [
         "math", "math.*",
         "collections", "collections.*",
         "itertools", "re", "json",
@@ -31,7 +31,7 @@ class SandboxConfig(BaseModel):
     timeout: int = Field(default=30, gt=0)
     memory: int = Field(default=512, gt=0)
 
-    @field_validator("authorized_imports")
+    @field_validator("allowed_imports")
     @classmethod
     def check_imports(cls, value: List[str]) -> List[str]:
         for entry in value:
@@ -54,11 +54,11 @@ class SandboxConfig(BaseModel):
 class Sandbox:
     def __init__(self):
         self.child: subprocess.Popen = None
-        self.conf = json.dumps(SandboxConfig().model_dump_json())
+        self.conf = SandboxConfig()
 
     def raise_child(self):
         self.child = subprocess.Popen([sys.executable, "child.py",
-                                       self.conf],
+                                       self.conf.model_dump_json()],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
                                       text=True,
