@@ -33,10 +33,10 @@ hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
 def safe_open(file, *args, **kwargs):
-    if "opener" in kwargs.keys():
+    if "opener" in kwargs.keys() or len(args) > 6:
         raise PermissionError(f"opener is forbidden when using open().")
     if type(file) is not str:
-        raise TypeError(f"In the sandbox, open takes only string file names: {args[0]}")
+        raise TypeError(f"In the sandbox, open takes only string file names: {file}")
     path = os.path.realpath(file)
     for elem in argv["allowed_directories"]:
         if os.path.commonpath([path, elem]) == elem:
