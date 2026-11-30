@@ -122,12 +122,12 @@ def open_audit(event, arg):
 
 def error(err, out, output, status):
     frames = traceback.format_exception(err)
-    nb = [nb for nb, elem in enumerate(frames) if "<string>" in elem]
+    clean_frames = [elem for elem in frames if "<string>" in elem]
     temp1 = frames[-1]
     if len(temp1) > 1000:
         temp1 = temp1[:1000] + "[following output omitted]"
-    if len(nb) != 0:
-        temp = "".join(frames[nb[0]:-1])
+    if len(clean_frames) != 0:
+        temp = "".join(clean_frames)
         if len(temp) > 2000:
             temp = "[earlier output omitted]" + temp[-2000:]
         output["error"] = temp + temp1
