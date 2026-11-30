@@ -57,7 +57,7 @@ class Sandbox:
         if file is None:
             self.conf = SandboxConfig()
         else:
-            self.conf = SandboxConfig().from_file(file)
+            self.conf = SandboxConfig.from_file(file)
 
 
     def raise_child(self):
