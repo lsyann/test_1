@@ -2,17 +2,63 @@ import subprocess
 import select
 import signal
 import json
+import os
+import re
+from pathlib import Path
+from typing import List
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+import sys
+
+
+class SandboxConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    authorized_imports: List[str] = Field(default_factory=lambda: [
+        "math", "math.*",
+        "collections", "collections.*",
+        "itertools", "re", "json",
+        "typing", "typing.*",
+        "functools", "operator",
+        "heapq", "bisect", "copy",
+        "string", "random",
+        "datetime", "datetime.*",
+        "array", "cmath",])
+
+    allowed_directories: List[str] = Field(default_factory=lambda: [
+        "/testbed", "/tmp/agent"])
+
+    timeout: int = Field(default=30, gt=0)
+    memory: int = Field(default=512, gt=0)
+
+    @field_validator("authorized_imports")
+    @classmethod
+    def check_imports(cls, value: List[str]) -> List[str]:
+        for entry in value:
+            if not IMPORT_PATTERN.match(entry):
+                raise ValueError(f"invalid import pattern: {entry!r}")
+        return value
+
+    @field_validator("allowed_directories")
+    @classmethod
+    def check_directories(cls, value: List[str]) -> List[str]:
+        for entry in value:
+            if not os.path.isabs(entry):
+                raise ValueError(f"allowed directory must be an absolute path: {entry!r}")
+        return value
+
+    @classmethod
+    def from_file(cls, path: str) -> "SandboxConfig":
+        return cls.model_validate_json(Path(path).read_text())
 
 class Sandbox:
     def __init__(self):
         self.child: subprocess.Popen = None
-        self.timeout = "20"
-        self.max_memory = "512"
+        self.conf = SandboxConfig()
 
     def raise_child(self):
-        self.child = subprocess.Popen(["python3", "child.py",
-                                       self.timeout,
-                                       self.max_memory],
+        self.child = subprocess.Popen([sys.executable, "child.py",
+                                       str(self.conf.timeout),
+                                       str(self.conf.memory)],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
                                       text=True,
@@ -60,9 +106,13 @@ class Sandbox:
 
 RESET = "problem with child, the child was reset"
 TIMEOUT = "process timeout"
+def tester():
 
-
+    print(Sandbox().conf.timeout)
+    print(SandboxConfig().memory)
 if __name__ == "__main__":
+    tester()
+    exit()
     sd = Sandbox()
     print(sd.run("raise ZeroDivisionError"))
     print(sd.run("print('testidk')"))
