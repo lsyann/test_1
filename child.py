@@ -45,7 +45,7 @@ def safe_open(file, mode='r'):
     for elem in allowed_dir:
         if os.path.commonpath([path, elem]) == elem:
             return open(path, mode)
-    raise PermissionError(f"{file} is in a forbidden directory. Allowed dictories: {allowed_dir}")
+    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_dir}")
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -102,8 +102,9 @@ def audit(event, arg):
                 return
         if arg[2] is None:
             raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
+        write_bits = (os.O_CREAT | os.O_TRUNC | os.O_APPEND)
         for elem in hidden_dir:
-            if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY:
+            if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY and arg[2] & write_bits == 0:
                 return
         raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_dir}")
 
