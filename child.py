@@ -176,13 +176,13 @@ class output_redirect(io.TextIOBase):
 
 
 def child():
-    argv = [int(elem) for elem in sys.argv[1:]]
+    argv = json.loads(sys.argv[1])
     env = {"__name__": "sandbox"}
     try:
         sys.addaudithook(open_audit)
         sys.addaudithook(import_audit)
-        resource.setrlimit(resource.RLIMIT_CPU, (argv[0] * 4, argv[0] * 4 + 10))
-        resource.setrlimit(resource.RLIMIT_AS, (argv[1] * 1024 * 1024, argv[1] * 1024 * 1024))
+        resource.setrlimit(resource.RLIMIT_CPU, (argv["timeout"] * 4, argv["timeout"] * 4 + 10))
+        resource.setrlimit(resource.RLIMIT_AS, (argv["memory"] * 1024 * 1024, argv["memory"] * 1024 * 1024))
         while True:
             env["__builtins__"] = allowlist(ALLOWED_IMPORTS)
             line = sys.stdin.readline()

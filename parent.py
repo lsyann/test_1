@@ -9,6 +9,7 @@ from typing import List
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 import sys
 
+IMPORT_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*(\.\*)?$")
 
 class SandboxConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -53,12 +54,11 @@ class SandboxConfig(BaseModel):
 class Sandbox:
     def __init__(self):
         self.child: subprocess.Popen = None
-        self.conf = SandboxConfig()
+        self.conf = json.dumps(SandboxConfig().model_dump_json())
 
     def raise_child(self):
         self.child = subprocess.Popen([sys.executable, "child.py",
-                                       str(self.conf.timeout),
-                                       str(self.conf.memory)],
+                                       self.conf],
                                       stdout=subprocess.PIPE,
                                       stdin=subprocess.PIPE,
                                       text=True,
@@ -81,7 +81,7 @@ class Sandbox:
             self.child.stdin.flush()
             timeout = select.poll()
             timeout.register(self.child.stdout)
-            if len(timeout.poll(1000 * int(self.timeout))) == 0:
+            if len(timeout.poll(1000 * self.conf.timeout)) == 0:
                 self.reset_child()
                 return "process timeout"
             line = self.child.stdout.readline()
@@ -108,11 +108,8 @@ RESET = "problem with child, the child was reset"
 TIMEOUT = "process timeout"
 def tester():
 
-    print(Sandbox().conf.timeout)
-    print(SandboxConfig().memory)
+    print(json.loads(Sandbox().conf))
 if __name__ == "__main__":
-    tester()
-    exit()
     sd = Sandbox()
     print(sd.run("raise ZeroDivisionError"))
     print(sd.run("print('testidk')"))
