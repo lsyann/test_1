@@ -197,7 +197,7 @@ def child():
                 return
             output["output"] = out.get_text()
             if out.truncated:
-                output["additional info"] = f"the output was truncated, original length was {out.len}"
+                output["truncated"] = f"the output was truncated, original length was {out.len}"
             print(json.dumps(output), flush=True)
     except Exception as err:
         output = error(err, out, output, "dead")
@@ -207,4 +207,5 @@ def child():
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
+    argv["allowed_directories"] = [os.path.realpath(elem) for elem in argv["allowed_directories"]]
     child()
