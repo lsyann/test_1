@@ -94,9 +94,7 @@ def check_code(code):
 
 
 def import_audit(event, arg):
-    if event.startswith("socket."):
-        raise PermissionError(f"{event} is a forbidden import. You may not use the sockets module")
-    dangerous = ["subprocess.Popen", "os", "ctypes"]
+    dangerous = ["subprocess", "os", "ctypes", "socket", "shutil", "pty"]
     test = [elem for elem in dangerous if event.startswith(elem)]
     if len(test) != 0:
         raise PermissionError(f"{test[0]} is a forbidden import.")
