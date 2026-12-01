@@ -89,7 +89,7 @@ def check_code(code):
             name = node.name
         else:
             continue
-        if name.startswith("__name__") or name == "_":
+        if name == "__name__" or name == "_":
             continue
         if name.startswith("_"):
             raise ForbiddenCode(f"line {node.lineno}: access to '{name}' is not allowed")
@@ -106,7 +106,7 @@ def import_audit(event, arg):
 def open_audit(event, arg):
     if event == 'open':
         if type(arg[0]) is not str:
-            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0][0]}")
+            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
         path = os.path.realpath(arg[0])
         for elem in argv['allowed_directories']:
             if os.path.commonpath([path, elem]) == elem:
@@ -218,7 +218,7 @@ def child():
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
-    argv["allowed_directories"] = (os.path.realpath(elem) for elem in argv["allowed_directories"])
+    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
     child()
