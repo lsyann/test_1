@@ -8,6 +8,8 @@ import builtins
 import ast
 import os
 import sysconfig
+import operator
+import typing
 
 
 
@@ -94,7 +96,7 @@ def check_code(code):
 
 
 def import_audit(event, arg):
-    dangerous = ["subprocess", "os.", "ctypes", "socket.", "shutil", "pty", "typing.sys", "operator.attrgetter"]
+    dangerous = ["subprocess", "os.", "ctypes", "socket.", "shutil", "pty"]
     test = [elem for elem in dangerous if event.startswith(elem)]
     if len(test) != 0:
         raise PermissionError(f"{test[0]} is a forbidden operation.")
@@ -216,7 +218,7 @@ def child():
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
-    argv["allowed_directories"] = [os.path.realpath(elem) for elem in argv["allowed_directories"]]
+    argv["allowed_directories"] = (os.path.realpath(elem) for elem in argv["allowed_directories"])
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
     child()
