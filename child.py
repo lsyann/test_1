@@ -35,6 +35,8 @@ hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
 def safe_open(file, *args, **kwargs):
+    argv = json.loads(sys.argv[1])
+    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     if "opener" in kwargs.keys() or len(args) > 6:
         raise PermissionError(f"opener is forbidden when using open().")
     if type(file) is not str:
@@ -104,6 +106,8 @@ def import_audit(event, arg):
 
 
 def open_audit(event, arg):
+    argv = json.loads(sys.argv[1])
+    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     if event == 'open':
         if type(arg[0]) is not str:
             raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
@@ -218,7 +222,7 @@ def child():
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
-    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
+    argv.pop("allowed_directories")
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
     child()
