@@ -34,16 +34,18 @@ hidden_dir.append(os.path.dirname(os.path.abspath(__file__)))
 hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
-def safe_open(file, *args, **kwargs):
-    if "opener" in kwargs.keys() or len(args) > 6:
-        raise PermissionError(f"opener is forbidden when using open().")
-    if type(file) is not str:
-        raise TypeError(f"In the sandbox, open takes only string file names: {file}")
-    path = os.path.realpath(file)
-    for elem in allowed_directories():
-        if os.path.commonpath([path, elem]) == elem:
-            return open(path, *args, **kwargs)
-    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_directories()}")
+def safe_open(allowed_directories):
+    def inner_func(file, *args, **kwargs):
+        if "opener" in kwargs.keys() or len(args) > 6:
+            raise PermissionError(f"opener is forbidden when using open().")
+        if type(file) is not str:
+            raise TypeError(f"In the sandbox, open takes only string file names: {file}")
+        path = os.path.realpath(file)
+        for elem in allowed_directories():
+            if os.path.commonpath([path, elem]) == elem:
+                return open(path, *args, **kwargs)
+        raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_directories()}")
+    return inner_func
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -70,7 +72,7 @@ def allowlist(allowed_imports):
         if isinstance(obj, type) and issubclass(obj, BaseException):
             allowed[elem] = obj
     allowed["__import__"] = safe_import
-    allowed["open"] = safe_open
+    allowed["open"] = safe_open_func
     return allowed
 
 
@@ -102,22 +104,23 @@ def import_audit(event, arg):
         raise PermissionError(f"{test[0]} is a forbidden operation.")
     return
 
-
-def open_audit(event, arg):
-    if event == 'open':
-        if type(arg[0]) is not str:
-            raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
-        path = os.path.realpath(arg[0])
-        for elem in allowed_directories():
-            if os.path.commonpath([path, elem]) == elem:
-                return
-        if arg[2] is None:
-            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories()}")
-        write_bits = (os.O_CREAT | os.O_TRUNC | os.O_APPEND)
-        for elem in hidden_dir:
-            if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY and arg[2] & write_bits == 0:
-                return
-        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories()}")
+def open_audit(allowed_directories):
+    def inner_func(event, arg):
+        if event == 'open':
+            if type(arg[0]) is not str:
+                raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
+            path = os.path.realpath(arg[0])
+            for elem in allowed_directories:
+                if os.path.commonpath([path, elem]) == elem:
+                    return
+            if arg[2] is None:
+                raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories}")
+            write_bits = (os.O_CREAT | os.O_TRUNC | os.O_APPEND)
+            for elem in hidden_dir:
+                if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY and arg[2] & write_bits == 0:
+                    return
+            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories}")
+    return inner_func
 
 
 def error(err, out, output, status):
@@ -179,7 +182,7 @@ def child():
     env = {"__name__": "sandbox"}
     out, output = output_redirect(), {"status": "ok"}
     try:
-        sys.addaudithook(open_audit)
+        sys.addaudithook(open_audit_func)
         sys.addaudithook(import_audit)
         resource.setrlimit(resource.RLIMIT_CPU, (argv["timeout"] * 4, argv["timeout"] * 4 + 10))
         resource.setrlimit(resource.RLIMIT_AS, (argv["memory"] * 1024 * 1024, argv["memory"] * 1024 * 1024))
@@ -215,17 +218,13 @@ def child():
         output["output"] = out.get_text()
         print(json.dumps(output), flush=True)
 
-def closure(allowed):
-    def return_allowed():
-        return allowed
-    return return_allowed
-
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
-    temp = [os.path.realpath(elem) for elem in argv["allowed_directories"]]
-    allowed_directories = closure(temp)
+    temp = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
+    open_audit_func = open_audit(temp)
+    safe_open_func = safe_open(temp)
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
     argv.pop("allowed_directories")
-    temp, argv, sys.argv = None, None, None
+    temp, sys.argv = None, None
     child()
