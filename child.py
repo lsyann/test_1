@@ -35,17 +35,15 @@ hidden_dir = [os.path.realpath(elem) for elem in hidden_dir]
 
 
 def safe_open(file, *args, **kwargs):
-    argv = json.loads(sys.argv[1])
-    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     if "opener" in kwargs.keys() or len(args) > 6:
         raise PermissionError(f"opener is forbidden when using open().")
     if type(file) is not str:
         raise TypeError(f"In the sandbox, open takes only string file names: {file}")
     path = os.path.realpath(file)
-    for elem in argv["allowed_directories"]:
+    for elem in allowed_directories():
         if os.path.commonpath([path, elem]) == elem:
             return open(path, *args, **kwargs)
-    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
+    raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_directories()}")
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -106,22 +104,20 @@ def import_audit(event, arg):
 
 
 def open_audit(event, arg):
-    argv = json.loads(sys.argv[1])
-    argv["allowed_directories"] = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     if event == 'open':
         if type(arg[0]) is not str:
             raise TypeError(f"In the sandbox, open takes only string file names: {arg[0]}")
         path = os.path.realpath(arg[0])
-        for elem in argv['allowed_directories']:
+        for elem in allowed_directories():
             if os.path.commonpath([path, elem]) == elem:
                 return
         if arg[2] is None:
-            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
+            raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories()}")
         write_bits = (os.O_CREAT | os.O_TRUNC | os.O_APPEND)
         for elem in hidden_dir:
             if os.path.commonpath([path, elem]) == elem and arg[2] & os.O_ACCMODE == os.O_RDONLY and arg[2] & write_bits == 0:
                 return
-        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {argv['allowed_directories']}")
+        raise PermissionError(f"{arg[0]} is in a forbidden directory. Allowed directories: {allowed_directories()}")
 
 
 def error(err, out, output, status):
@@ -219,10 +215,17 @@ def child():
         output["output"] = out.get_text()
         print(json.dumps(output), flush=True)
 
+def closure(allowed):
+    def return_allowed():
+        return allowed
+    return return_allowed
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
+    temp = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
     argv.pop("allowed_directories")
+    allowed_directories = closure(temp)
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
+    temp, argv, sys.argv = None, None, None
     child()
