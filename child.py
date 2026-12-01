@@ -222,10 +222,10 @@ def closure(allowed):
 
 if __name__ == "__main__":
     argv = json.loads(sys.argv[1])
-    temp = tuple(os.path.realpath(elem) for elem in argv["allowed_directories"])
-    argv.pop("allowed_directories")
+    temp = [os.path.realpath(elem) for elem in argv["allowed_directories"]]
     allowed_directories = closure(temp)
     argv["timeout"] = argv["max_execution_time_seconds"]
     argv["memory"] = argv["max_memory_mb"]
+    argv.pop("allowed_directories")
     temp, argv, sys.argv = None, None, None
     child()
