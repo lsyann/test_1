@@ -73,7 +73,7 @@ def allowlist(allowed_imports):
             raise ImportError(f"import of '{name}' is not allowed: {allowed_imports}")
         def copy_module(name, seen=[]):
             try:
-                module = real_import(name)
+                module = real_import(name.split('.')[-1])
             except Exception as err:
                 return None
             copy = cmodule()
@@ -88,11 +88,10 @@ def allowlist(allowed_imports):
                     temp = copy_module(key)
                     if temp is None:
                         continue
-                    else:
-                        setattr(copy, key, vars(temp))
-                setattr(copy, key, methods[key])
+                    setattr(copy, key, vars(temp))
+                else:
+                    setattr(copy, key, methods[key])
             return copy
-
         return copy_module(name)
 
 
