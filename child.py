@@ -85,7 +85,7 @@ def allowlist(allowed_imports):
                 if key.startswith("_"):
                     continue
                 if isinstance(methods[key], types.ModuleType):
-                    temp = copy_module(key)
+                    temp = copy_module(methods[key].__name__)
                     if temp is None:
                         continue
                     setattr(copy, key, temp)
