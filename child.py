@@ -59,18 +59,18 @@ def is_allowed(name, allowed):
                 return True
     return False
 
-def safe_attrgetter(*items):
-    for elem in items:
-        if elem.startswith("_"):
-            raise PermissionError(f"attrgetter({elem}) is forbidden")
-    return operator.attrgetter(*items)
+class safe_operator(operator):
+    def attrgetter(*items):
+        for elem in items:
+            if elem.startswith("_"):
+                raise PermissionError(f"attrgetter({elem}) is forbidden")
+        return operator.attrgetter(items[1:])
 
-
-def safe_methodcaller(*items):
-    for elem in items:
-        if elem.startswith("_"):
-            raise PermissionError(f"methodcaller({elem}) is forbidden")
-    return operator.methodcaller(*items)
+    def methodcaller(*items):
+        for elem in items:
+            if elem.startswith("_"):
+                raise PermissionError(f"methodcaller({elem}) is forbidden")
+        return operator.methodcaller(items[1:])
 
 
 class cmodule(types.SimpleNamespace):
@@ -96,10 +96,10 @@ def allowlist(allowed_imports):
             for key in methods.keys():
                 if key.startswith("_"):
                     continue
+                if key == "operator":
+                    setattr(copy, key, safe_operator)
+                    continue
                 if isinstance(methods[key], types.ModuleType):
-                    if key == "attrgetter":
-                        setattr(copy, key, safe_attrgetter)
-                        continue
                     if key == "methodcaller":
                         setattr(copy, key, safe_methodcaller)
                         continue
@@ -125,6 +125,7 @@ def allowlist(allowed_imports):
         if isinstance(obj, type) and issubclass(obj, BaseException):
             allowed[elem] = obj
     allowed["__import__"] = safe_import
+    allowed["open"] = safe_open_func
     return allowed
 
 
