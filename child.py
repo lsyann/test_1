@@ -77,6 +77,7 @@ def allowlist(allowed_imports):
                 module = importlib.import_module(module_name)
                 if not is_allowed(module.__name__, allowed_imports):
                     return None
+                
             except Exception as err:
                 return None
             copy = cmodule()
@@ -92,7 +93,12 @@ def allowlist(allowed_imports):
                     continue
                 setattr(copy, key, methods[key])
             return copy
-        return copy_module(name)
+        module = copy_module(name)
+        if fromlist is not None:
+            copy = cmodule()
+            setattr(copy, "".join(name.split(".")[1:]), module)
+            return copy
+        return module
 
 
     allowed = {elem: getattr(builtins, elem) for elem in SAFE_NAMES}
