@@ -74,7 +74,10 @@ def safe_methodcaller(*items):
 
 class cmodule(types.SimpleNamespace):
     def __getattr__(self, name):
-        raise AttributeError(f"'{name}' was forbidden")
+        raise AttributeError(f"'{name}' is not available in module '{self._module_name}': it is either hidden by the sandbox (other modules, private names, unsafe helpers) or does not exist")
+
+    def set_name(self, name):
+        self._module_name = name
 
 
 def allowlist(allowed_imports):
@@ -91,6 +94,7 @@ def allowlist(allowed_imports):
             except Exception as err:
                 return None
             copy = cmodule()
+            copy.set_name(module.__name__)
             methods = vars(module)
             for key in methods.keys():
                 if key.startswith("_"):
