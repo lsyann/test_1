@@ -10,6 +10,7 @@ import os
 import sysconfig
 import operator
 import typing
+import types
 
 
 
@@ -41,11 +42,12 @@ def safe_open(allowed_directories):
         if type(file) is not str:
             raise TypeError(f"In the sandbox, open takes only string file names: {file}")
         path = os.path.realpath(file)
-        for elem in allowed_directories():
+        for elem in allowed_directories:
             if os.path.commonpath([path, elem]) == elem:
                 return open(path, *args, **kwargs)
-        raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_directories()}")
+        raise PermissionError(f"{file} is in a forbidden directory. Allowed directories: {allowed_directories}")
     return inner_func
+
 
 def is_allowed(name, allowed):
     if name in allowed:
@@ -64,7 +66,28 @@ def allowlist(allowed_imports):
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):
         if level != 0 or not is_allowed(name, allowed_imports):
             raise ImportError(f"import of '{name}' is not allowed: {allowed_imports}")
-        return real_import(name, globals, locals, fromlist, level)
+        def copy_module(name, seen=[]):
+            try:
+                module = real_import(name)
+            except Exception as err:
+                return None
+            copy = types.SimpleNamespace()
+            methods = vars(module)
+            for key in methods.keys():
+                if key.startswith("_"):
+                    continue
+                if isinstance(methods[key], types.ModuleType):
+                    if key in seen or key not in allowed_imports:
+                        continue
+                    seen.append(key)
+                    temp = copy_module(key, seen)
+                    if temp is None:
+                        continue
+                    setattr(copy, key, vars(temp))
+                setattr(copy, key, methods[key])
+            return copy
+        return copy_module(name)
+
 
     allowed = {elem: getattr(builtins, elem) for elem in SAFE_NAMES}
     for elem in builtins.__dict__:

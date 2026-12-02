@@ -130,3 +130,4 @@ if __name__ == "__main__":
     print(sd.run("with open('child.py', 'r'):\n    pass"))
     print(sd.run("from collections import _sys"))
     print(sd.run("open('child.py', 'r', encoding='utf-8')"))
+    print(sd.run("import typing\nprint(typing.sys.argv)"))
