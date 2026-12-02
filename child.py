@@ -86,28 +86,34 @@ def allowlist(allowed_imports):
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):
         if level != 0 or not is_allowed(name, allowed_imports):
             raise ImportError(f"import of '{name}' is not allowed: {allowed_imports}")
-        def copy_module(module_name):
+        def copy_module(module_name, seen):
             try:
                 module = importlib.import_module(module_name)
-                if not is_allowed(module.__name__, allowed_imports):
+                module_name = module.__name__
+                if not is_allowed(module_name, allowed_imports):
                     return None
+                if module_name not in seen.keys():
+                    seen["module_name"] = []
             except Exception as err:
                 return None
             copy = cmodule()
-            copy.set_name(module.__name__)
+            copy.set_name(module_name)
             methods = vars(module)
             for key in methods.keys():
                 if key.startswith("_"):
                     continue
-                if key == "attrgetter" and module.__name__ == "operator":
+                if key == "attrgetter" and module_name == "operator":
                     setattr(copy, key, safe_attrgetter)
                     continue
-                if key == "methodcaller" and module.__name__ == "operator":
+                if key == "methodcaller" and module_name == "operator":
                     setattr(copy, key, safe_methodcaller)
                     continue
-                if key == 'Formatter' and module.__name__ == 'string':
+                if key == 'Formatter' and module_name == 'string':
                     continue
                 if isinstance(methods[key], types.ModuleType):
+                    if key in seen["module_name"]:
+                        continue
+                    seen["module_name"].append(key)
                     temp = copy_module(methods[key].__name__)
                     if temp is None:
                         continue
@@ -115,10 +121,9 @@ def allowlist(allowed_imports):
                     continue
                 setattr(copy, key, methods[key])
             return copy
-        if fromlist is None:
-            module = copy_module(name.split('.')[0])
-        else:
-            module = copy_module(name)
+        dic = {}
+        name = name.split('.')[0] if fromlist is None else name
+        module = copy_module(name, dic)
         if module is None:
             raise ImportError(f"module {name} not found")
         return module
