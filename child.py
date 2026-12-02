@@ -14,7 +14,6 @@ import types
 import importlib
 
 
-
 SAFE_NAMES = ["abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes",
               "callable", "chr", "classmethod", "complex", "dict", "divmod",
               "enumerate", "filter", "float", "format", "frozenset", "hasattr",
@@ -60,6 +59,19 @@ def is_allowed(name, allowed):
                 return True
     return False
 
+def safe_attrgetter(*items):
+    for elem in items:
+        if elem.startswith("_"):
+            raise PermissionError(f"attrgetter({elem}) is forbidden")
+    return operator.attrgetter(*items)
+
+
+def safe_methodcaller(*items):
+    for elem in items:
+        if elem.startswith("_"):
+            raise PermissionError(f"methodcaller({elem}) is forbidden")
+    return operator.methodcaller(*items)
+
 
 class cmodule(types.SimpleNamespace):
     def __getattr__(self, name):
@@ -77,7 +89,6 @@ def allowlist(allowed_imports):
                 module = importlib.import_module(module_name)
                 if not is_allowed(module.__name__, allowed_imports):
                     return None
-                
             except Exception as err:
                 return None
             copy = cmodule()
@@ -86,6 +97,12 @@ def allowlist(allowed_imports):
                 if key.startswith("_"):
                     continue
                 if isinstance(methods[key], types.ModuleType):
+                    if key == "attrgetter":
+                        setattr(copy, key, safe_attrgetter)
+                        continue
+                    if key == "methodcaller":
+                        setattr(copy, key, safe_methodcaller)
+                        continue
                     temp = copy_module(methods[key].__name__)
                     if temp is None:
                         continue
@@ -108,7 +125,6 @@ def allowlist(allowed_imports):
         if isinstance(obj, type) and issubclass(obj, BaseException):
             allowed[elem] = obj
     allowed["__import__"] = safe_import
-    allowed["open"] = safe_open_func
     return allowed
 
 
