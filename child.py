@@ -11,6 +11,7 @@ import sysconfig
 import operator
 import typing
 import types
+import importlib
 
 
 
@@ -71,9 +72,11 @@ def allowlist(allowed_imports):
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):
         if level != 0 or not is_allowed(name, allowed_imports):
             raise ImportError(f"import of '{name}' is not allowed: {allowed_imports}")
-        def copy_module(name, seen=[]):
+        def copy_module(module_name):
             try:
-                module = real_import(name.split('.')[-1])
+                module = importlib.import_module(module_name)
+                if not is_allowed(module.__name__, allowed_imports):
+                    return None
             except Exception as err:
                 return None
             copy = cmodule()
@@ -82,15 +85,12 @@ def allowlist(allowed_imports):
                 if key.startswith("_"):
                     continue
                 if isinstance(methods[key], types.ModuleType):
-                    if key in seen and not is_allowed(name, allowed_imports):
-                        continue
-                    seen.append(key)
                     temp = copy_module(key)
                     if temp is None:
                         continue
-                    setattr(copy, key, vars(temp))
-                else:
-                    setattr(copy, key, methods[key])
+                    setattr(copy, key, temp)
+                    continue
+                setattr(copy, key, methods[key])
             return copy
         return copy_module(name)
 
