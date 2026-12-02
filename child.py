@@ -63,13 +63,13 @@ def safe_attrgetter(*items):
     for elem in items:
         temp = sum(1 for name in elem.split('.') if name.startswith('_'))
         if temp > 0:
-            raise PermissionError(f"attrgetter({*items}) is forbidden")
+            raise PermissionError(f"attrgetter({items}) is forbidden")
     return operator.attrgetter(*items)
 
 def safe_methodcaller(*items):
     if items[0].startswith("_"):
-        raise PermissionError(f"methodcaller({*items}) is forbidden")
-    return operator.methodcaller(items[1:])
+        raise PermissionError(f"methodcaller({items}) is forbidden")
+    return operator.methodcaller(*items)
 
 
 class cmodule(types.SimpleNamespace):
