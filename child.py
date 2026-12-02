@@ -94,8 +94,12 @@ def allowlist(allowed_imports):
                 setattr(copy, key, methods[key])
             return copy
         if fromlist is None:
-            return copy_module(name.split('.')[0])
-        return copy_module(name)
+            module = copy_module(name.split('.')[0])
+        else:
+            module = copy_module(name)
+        if module is None:
+            raise ImportError(f"module {name} not found")
+        return module
 
 
     allowed = {elem: getattr(builtins, elem) for elem in SAFE_NAMES}
