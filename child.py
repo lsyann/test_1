@@ -60,6 +60,12 @@ def is_allowed(name, allowed):
     return False
 
 
+class cmodule(types.SimpleNamespace):
+    def __getattr__(self, name):
+        #if name not in vars()
+        raise PermissionError("Please work")
+
+
 def allowlist(allowed_imports):
     real_import = builtins.__import__
 
@@ -71,7 +77,7 @@ def allowlist(allowed_imports):
                 module = real_import(name)
             except Exception as err:
                 return None
-            copy = types.SimpleNamespace()
+            copy = cmodule()
             methods = vars(module)
             for key in methods.keys():
                 if key.startswith("_"):
