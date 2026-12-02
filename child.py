@@ -101,6 +101,8 @@ def allowlist(allowed_imports):
                 if key == "methodcaller" and module.__name__ == "operator":
                     setattr(copy, key, safe_methodcaller)
                     continue
+                if key == 'Formatter' and module.__name__ == 'string':
+                    continue
                 if isinstance(methods[key], types.ModuleType):
                     temp = copy_module(methods[key].__name__)
                     if temp is None:
