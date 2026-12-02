@@ -62,8 +62,7 @@ def is_allowed(name, allowed):
 
 class cmodule(types.SimpleNamespace):
     def __getattr__(self, name):
-        #if name not in vars()
-        raise PermissionError("Please work")
+        raise AttributeError(f"'{name}' was forbidden")
 
 
 def allowlist(allowed_imports):
@@ -83,15 +82,17 @@ def allowlist(allowed_imports):
                 if key.startswith("_"):
                     continue
                 if isinstance(methods[key], types.ModuleType):
-                    if key in seen or key not in allowed_imports:
+                    if key in seen and not is_allowed(name, allowed_imports):
                         continue
                     seen.append(key)
-                    temp = copy_module(key, seen)
+                    temp = copy_module(key)
                     if temp is None:
                         continue
-                    setattr(copy, key, vars(temp))
+                    else:
+                        setattr(copy, key, vars(temp))
                 setattr(copy, key, methods[key])
             return copy
+
         return copy_module(name)
 
 
