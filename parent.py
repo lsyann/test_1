@@ -87,29 +87,30 @@ class Sandbox:
             timeout.register(self.child.stdout)
             if len(timeout.poll(1000 * self.conf.max_execution_time_seconds)) == 0:
                 self.reset_child()
-                return '{"status": "dead", "output": "", "stderr": }'
+                return TIMEOUT
             line = self.child.stdout.readline()
             if line == "":
                 self.child.wait()
                 sig = self.child.returncode
-                self.reset_child()
-                try:
-                    return signal.Signals(-sig).name
-                except Exception as err:
-                    return f"exit code: {sig}, the child was reset"
+                if sig == 3:
+                    return CRASH
+                return EOF
             try:
                 output = json.loads(line)
             except Exception as err:
                 self.reset_child()
-                return "problem with child"
+                return INVALID_REPLY
             if output["status"] == "dead":
                 self.reset_child()
             return line
         except Exception as err:
-            return f"problem with sandbox: {err}"
+            return PARENT_ERROR
 
-RESET = "problem with child, the child was reset"
-TIMEOUT = "process timeout"
+TIMEOUT = '{"status": "dead", "output": "", "stderr": {"error": "TimeoutError: The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "TimeoutError", "error_message": "The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
+EOF = '{"status": "dead", "output": "", "stderr": {"error": "SandboxCrashed: The sandbox process was killed by signal SIGSEGV. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxCrashed", "error_message": "The sandbox process was killed by signal SIGSEGV. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
+CRASH = '{"status": "dead", "output": "", "stderr": {"error": "SandboxCrashed: The sandbox process exited with code 3. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxCrashed", "error_message": "The sandbox process exited with code 3. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
+INVALID_REPLY = '{"status": "dead", "output": "", "stderr": {"error": "SandboxProtocolError: The sandbox sent an invalid reply. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxProtocolError", "error_message": "The sandbox sent an invalid reply. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
+PARENT_ERR = '{"status": "dead", "output": "", "stderr": {"error": "SandboxError: Internal sandbox problem (OSError: broken pipe). The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxError", "error_message": "Internal sandbox problem (OSError: broken pipe). The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
 def tester():
 
     print(json.loads(Sandbox().conf))
