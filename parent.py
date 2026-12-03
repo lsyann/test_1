@@ -87,7 +87,7 @@ class Sandbox:
             timeout.register(self.child.stdout)
             if len(timeout.poll(1000 * self.conf.max_execution_time_seconds)) == 0:
                 self.reset_child()
-                return "process timeout"
+                return '{"status": "dead", "output": "", "stderr": }'
             line = self.child.stdout.readline()
             if line == "":
                 self.child.wait()
@@ -131,3 +131,10 @@ if __name__ == "__main__":
     print(sd.run("from collections import _sys"))
     print(sd.run("open('child.py', 'r', encoding='utf-8')"))
     print(sd.run("import typing\nprint(typing.sys.argv)"))
+    print(sd.run("import collections.abc\ncollections.abc.Mapping"))
+    print(sd.run("import collections.abcd\ncollections.abc<F7><F7>d.Mapping"))
+    print(sd.run("import operator\nprint(operator.attrgetter('__globals__')(open))"))
+    print(sd.run("import operator\nprint(operator.attrgetter('__globals__')(open))"))
+    print(sd.run("import string\nstring.Formatter().get_field('0.__class__', [5], {})"))
+    print(sd.run("import typing"))
+    print(sd.run("for _ in range(3):\n    print('asdf')"))
