@@ -193,7 +193,7 @@ def error(err, out, output, status):
         temp = "".join(clean_frames)
         if len(temp) > 2000:
             temp = "[earlier output omitted]" + temp[-2000:]
-        output["error"] = temp + temp1
+        output["stderr"]["error"] = temp + temp1
     else:
         output["stderr"]["error"] = temp1
     output["status"] = status
@@ -272,7 +272,7 @@ def child():
         if not out:
             out = ""
         if not output:
-            output = {"status": "dead"}
+            output = {"status": "dead", "output": "", "stderr": {}}
         error(err, out, output, "dead")
         output["output"] = out.get_text()
         print(json.dumps(output), flush=True)

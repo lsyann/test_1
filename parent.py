@@ -92,6 +92,7 @@ class Sandbox:
             if line == "":
                 self.child.wait()
                 sig = self.child.returncode
+                self.reset_child()
                 if sig == 3:
                     return CRASH
                 return EOF
@@ -104,9 +105,9 @@ class Sandbox:
                 self.reset_child()
             return line
         except Exception as err:
-            return PARENT_ERROR
+            return PARENT_ERR
 
-TIMEOUT = '{"status": "dead", "output": "", "stderr": {"error": "TimeoutError: The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "TimeoutError", "error_message": "The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
+TIMEOUT = f'{"status": "dead", "output": "", "stderr": {"error": "TimeoutError: The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "TimeoutError", "error_message": "The code ran for more than 30 seconds and was stopped. No output was kept. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
 EOF = '{"status": "dead", "output": "", "stderr": {"error": "SandboxCrashed: The sandbox process was killed by signal SIGSEGV. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxCrashed", "error_message": "The sandbox process was killed by signal SIGSEGV. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
 CRASH = '{"status": "dead", "output": "", "stderr": {"error": "SandboxCrashed: The sandbox process exited with code 3. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxCrashed", "error_message": "The sandbox process exited with code 3. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
 INVALID_REPLY = '{"status": "dead", "output": "", "stderr": {"error": "SandboxProtocolError: The sandbox sent an invalid reply. The sandbox was reset: all variables, imports and definitions from earlier runs are lost.", "error_type": "SandboxProtocolError", "error_message": "The sandbox sent an invalid reply. The sandbox was reset: all variables, imports and definitions from earlier runs are lost."}}'
