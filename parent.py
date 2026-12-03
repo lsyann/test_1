@@ -99,9 +99,9 @@ class Sandbox:
             line = self.child.stdout.readline()
             if line == "":
                 self.child.wait()
-                code= self.child.returncode
+                sig = self.child.returncode
                 self.reset_child()
-                how = f"was killed by signal {signal.Signals(-code).name}" if code < 0 else f"exited with code {code}"
+                how = f"was killed by signal {signal.Signals(-sig).name}" if sig < 0 else f"exited with code {sig}"
                 return dead("SandboxCrashed", f"The sandbox process {how}.")
             try:
                 output = json.loads(line)
