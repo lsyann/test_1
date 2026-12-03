@@ -86,14 +86,15 @@ def allowlist(allowed_imports):
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):
         if level != 0 or not is_allowed(name, allowed_imports):
             raise ImportError(f"import of '{name}' is not allowed: {allowed_imports}")
-        def copy_module(module_name, seen):
+        def copy_module(module_name, seen=[]):
+            if module_name in seen:
+                return None
+            seen.append(module_name)
             try:
                 module = importlib.import_module(module_name)
                 module_name = module.__name__
                 if not is_allowed(module_name, allowed_imports):
                     return None
-                if module_name not in seen.keys():
-                    seen["module_name"] = []
             except Exception as err:
                 return None
             copy = cmodule()
@@ -111,19 +112,15 @@ def allowlist(allowed_imports):
                 if key == 'Formatter' and module_name == 'string':
                     continue
                 if isinstance(methods[key], types.ModuleType):
-                    if key in seen["module_name"]:
-                        continue
-                    seen["module_name"].append(key)
-                    temp = copy_module(methods[key].__name__)
+                    temp = copy_module(methods[key].__name__, seen)
                     if temp is None:
                         continue
                     setattr(copy, key, temp)
                     continue
                 setattr(copy, key, methods[key])
             return copy
-        dic = {}
         name = name.split('.')[0] if fromlist is None else name
-        module = copy_module(name, dic)
+        module = copy_module(name)
         if module is None:
             raise ImportError(f"module {name} not found")
         return module
