@@ -235,7 +235,7 @@ class output_redirect(io.TextIOBase):
         self.text += "... string was truncated\n"
         self.text += self.save
         if self.truncated:
-            output["output"] += f"\nthe output was truncated, original length was {out.len}"
+            self.text += f"\nthe output was truncated, original length was {self.len}"
         return self.text
 
 
@@ -267,7 +267,6 @@ def child():
                 print(json.dumps(output), flush=True)
                 return
             output["output"] = out.get_text()
-            if out.truncated:
             print(json.dumps(output), flush=True)
     except Exception as err:
         if not out:
