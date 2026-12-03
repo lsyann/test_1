@@ -195,14 +195,13 @@ def error(err, out, output, status):
             temp = "[earlier output omitted]" + temp[-2000:]
         output["error"] = temp + temp1
     else:
-        output["error"] = temp1
+        output["stderr"]["error"] = temp1
     output["status"] = status
-    output["error_type"] = type(err).__name__
+    output["stderr"]["error_type"] = type(err).__name__
     error_message = str(err)
     if len(error_message) > 2000:
         error_message = error_message[:2000]
-    output["error_message"] = error_message
-    return output
+    output["stderr"]["error_message"] = error_message
 
 
 class output_redirect(io.TextIOBase):
@@ -252,16 +251,16 @@ def child():
             if not line:
                 exit()
             code = json.loads(line)["code"]
-            output = {"status": "ok"}
+            output = {"status": "ok", "output": "", "stderr": {}}
             out = output_redirect()
             try:
                 check_code(code)
                 with contextlib.redirect_stdout(out):
                     exec(code, env)
             except Exception as err:
-                output = error(err, out, output, "error")
+                error(err, out, output, "error")
             except BaseException as err:
-                output = error(err, out, output, "dead")
+                error(err, out, output, "dead")
                 output["output"] = out.get_text()
                 print(json.dumps(output), flush=True)
                 return
@@ -274,7 +273,7 @@ def child():
             out = ""
         if not output:
             output = {"status": "dead"}
-        output = error(err, out, output, "dead")
+        error(err, out, output, "dead")
         output["output"] = out.get_text()
         print(json.dumps(output), flush=True)
 
