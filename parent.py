@@ -99,7 +99,7 @@ class Sandbox:
             line = self.child.stdout.readline()
             if line == "":
                 self.child.wait()
-                sig = self.child.returncode
+                code= self.child.returncode
                 self.reset_child()
                 how = f"was killed by signal {signal.Signals(-code).name}" if code < 0 else f"exited with code {code}"
                 return dead("SandboxCrashed", f"The sandbox process {how}.")
