@@ -111,7 +111,7 @@ def allowlist(allowed_imports):
                     continue
                 if key == 'Formatter' and module_name == 'string':
                     continue
-                if key in ('get_type_hints', 'ForwardRef') and module_name == typing:
+                if key in ('get_type_hints', 'ForwardRef') and module_name == 'typing':
                     continue
                 if isinstance(methods[key], types.ModuleType):
                     temp = copy_module(methods[key].__name__, seen)
