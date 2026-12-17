@@ -36,7 +36,7 @@ class SandboxConfig(BaseModel):
     allowed_directories: List[str] = Field(default_factory=lambda: [
         "/testbed", "/tmp/agent"])
 
-    max_execution_time_seconds: int = Field(default=30, gt=0)
+    max_execution_time_seconds: int = Field(default=1, gt=0)
     max_memory_mb: int = Field(default=512, gt=0)
 
     @field_validator("authorized_imports")
@@ -94,6 +94,8 @@ class Sandbox:
             timeout = select.poll()
             timeout.register(self.child.stdout)
             if len(timeout.poll(1000 * self.conf.max_execution_time_seconds)) == 0:
+                signal.kill(PID, signal.SIGUSR1)
+                print(self.child.readline())
                 self.reset_child()
                 return dead("TimeoutError", f"The code ran for more than {self.conf.max_execution_time_seconds} seconds and was stopped. No output was kept.")
             line = self.child.stdout.readline()
@@ -143,3 +145,4 @@ if __name__ == "__main__":
     print(sd.run("import string\nstring.Formatter().get_field('0.__class__', [5], {})"))
     print(sd.run("import typing"))
     print(sd.run("for _ in range(3):\n    print('asdf')"))
+    print(sd.run("while True: pass"))

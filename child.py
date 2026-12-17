@@ -12,6 +12,7 @@ import operator
 import typing
 import types
 import importlib
+import signal
 
 
 SAFE_NAMES = ["abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes",
@@ -185,6 +186,10 @@ def open_audit(allowed_directories):
     return inner_func
 
 
+def handler():
+    print('caca', flush=True)
+
+
 def error(err, out, output, status):
     frames = traceback.format_exception(err)
     clean_frames = [elem for elem in frames if "<string>" in elem]
@@ -243,8 +248,9 @@ class output_redirect(io.TextIOBase):
 
 def child():
     env = {"__name__": "sandbox"}
-    out, output = output_redirect(), {"status": "ok"}
+    out, output = output_redirect(), {"status": "ok", "stdout": "", "stderr": {}}
     try:
+        signal.signal(signal.SIGUSR1, handler)
         sys.addaudithook(open_audit_func)
         sys.addaudithook(import_audit)
         resource.setrlimit(resource.RLIMIT_CPU, (argv["timeout"] * 4, argv["timeout"] * 4 + 10))
@@ -255,7 +261,7 @@ def child():
             if not line:
                 exit()
             code = json.loads(line)["code"]
-            output = {"status": "ok", "output": "", "stderr": {}}
+            output = {"status": "ok", "stdout": "", "stderr": {}}
             out = output_redirect()
             try:
                 check_code(code)
@@ -268,15 +274,15 @@ def child():
                 output["output"] = out.get_text()
                 print(json.dumps(output), flush=True)
                 return
-            output["output"] = out.get_text()
+            output["stdout"] = out.get_text()
             print(json.dumps(output), flush=True)
     except Exception as err:
         if not out:
             out = ""
         if not output:
-            output = {"status": "dead", "output": "", "stderr": {}}
+            output = {"status": "dead", "stdout": "", "stderr": {}}
         error(err, out, output, "dead")
-        output["output"] = out.get_text()
+        output["stdout"] = out.get_text()
         print(json.dumps(output), flush=True)
 
 if __name__ == "__main__":
