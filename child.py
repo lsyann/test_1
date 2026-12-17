@@ -187,7 +187,8 @@ def open_audit(allowed_directories):
 
 
 def handler(a, b):
-    print('caca', flush=True)
+    sys.__stdout__.write('caca')
+    sys.__stdout__.flush()
 
 
 def error(err, out, output, status):
