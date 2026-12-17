@@ -186,7 +186,7 @@ def open_audit(allowed_directories):
     return inner_func
 
 
-def handler():
+def handler(a, b):
     print('caca', flush=True)
 
 

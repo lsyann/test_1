@@ -94,8 +94,8 @@ class Sandbox:
             timeout = select.poll()
             timeout.register(self.child.stdout)
             if len(timeout.poll(1000 * self.conf.max_execution_time_seconds)) == 0:
-                signal.kill(PID, signal.SIGUSR1)
-                print(self.child.readline())
+                self.child.send_signal(signal.SIGUSR1)
+                print(self.child.stdout.readline())
                 self.reset_child()
                 return dead("TimeoutError", f"The code ran for more than {self.conf.max_execution_time_seconds} seconds and was stopped. No output was kept.")
             line = self.child.stdout.readline()
